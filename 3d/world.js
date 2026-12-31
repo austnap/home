@@ -222,7 +222,7 @@ async function start() {
   function frame(now) {
     requestAnimationFrame(frame); if (root.dataset.theme !== 'beach') { last = now; return; } const raw = (now - last) / 1000; last = now; if (raw > .5) return; let dt = Math.min(raw, .1); while (dt > 0) { step(Math.min(dt, .034)); dt -= .034; } R.render(S, cam);
     
-    if (++frames > 60) { slow = lerp(slow, raw, .04); if (slow > .026 && dpr > 1 && frames > 150) { dpr = Math.max(1, dpr - .35); frames = 60; slow = .016; fit(); } } }
+    if (raw < .1 && t > 5 && ++frames > 90) { slow = lerp(slow || raw, raw, .03); if (slow > .024 && dpr > 1) { dpr = Math.max(1, dpr - .35); frames = 0; slow = 0; fit(); } } // only a steady slowdown lowers the sharpness }
   await breathe(); step(.001); await R.compileAsync(S, cam).catch(() => R.compile(S, cam)); // the graphics card gets ready in the background
   R.render(S, cam); last = performance.now(); requestAnimationFrame(frame);
   const exit = () => { away = true; jump(1.2); }, enter = () => { away = false; t = 0; letters.forEach((l, i) => { l.h = -4.5; l.v = 0; l.wait = .35 + l.row * .4 + (i % 9) * .07; l.m.visible = false; }); toys.forEach((o, i) => { o.pop = 0; o.wait = .6 + i * .12; }); C.p.set(-reach - 3, 0, 3); C.to.copy(HOME); C.moved = false; ball.p.y = 9; last = performance.now(); };
