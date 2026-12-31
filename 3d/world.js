@@ -13,6 +13,7 @@ async function model(name) { // a baked shape: positions, paint coordinates, tri
   g.setAttribute('position', new T.BufferAttribute(Float32Array.from(p, v => v / 8000), 3)); g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(u, v => v / 65535), 2)); g.setIndex(new T.BufferAttribute(new Uint16Array(a, o, m).slice(), 1)); g.computeVertexNormals(); return g;
 }
 
+let opened; export const ready = new Promise(r => opened = r); // true once the beach is on screen, false if this browser stays on the flat page
 async function start() {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.toneMapping = T.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
@@ -185,7 +186,7 @@ async function start() {
       axis.set(b.v.z, 0, -b.v.x); const s = axis.length(); if (s > .01) b.m.quaternion.premultiply(Q.setFromAxisAngle(axis.divideScalar(s), s * dt / b.r)); b.m.position.copy(b.p); }
 
     // Toys wake up as the crab arrives
-    C.near = picked; if (picked < 0) { let best = tall ? 1.8 : 2.1; toys.forEach((o, i) => { const d = Math.hypot(C.p.x - o.x, C.p.z - o.z); if (d < best) { best = d; C.near = i; } }); }
+    C.near = picked; if (picked < 0 && (t > 3.4 || C.moved)) { let best = tall ? 1.8 : 2.1; toys.forEach((o, i) => { const d = Math.hypot(C.p.x - o.x, C.p.z - o.z); if (d < best) { best = d; C.near = i; } }); }
     toys.forEach((o, i) => { const on = C.near === i; o.on = near(o.on, on ? 1 : 0, 5, dt); o.a.classList.toggle('on', on); if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) kick(o.x, o.y, o.z + .6, 12, 1.3); } else o.pop = clamp(o.pop + dt * (away ? -2.6 : 1.25), 0, 1); const u = o.pop, e = u >= 1 ? 1 : 1 - Math.pow(2, -9 * u) * Math.cos(u * 11); o.g.scale.setScalar(Math.max(.001, o.s * e * (1 + o.on * .06))); o.tick(o.on, t + i, dt, crab.position); });
 
     // Scenery
@@ -206,11 +207,11 @@ async function start() {
   }
   function frame(now) {
     requestAnimationFrame(frame); if (root.dataset.theme !== 'beach') { last = now; return; } const raw = (now - last) / 1000; last = now; if (raw > .5) return; let dt = Math.min(raw, .1); while (dt > 0) { step(Math.min(dt, .034)); dt -= .034; } R.render(S, cam);
-    if (!shown) { shown = true; root.classList.add('live'); setTimeout(() => root.dataset.theme === 'beach' && root.classList.add('ready'), 1300); }
+    if (!shown) { shown = true; root.classList.add('live', 'ready'); opened(true); }
     if (++frames > 60) { slow = lerp(slow, raw, .04); if (slow > .026 && dpr > 1 && frames > 150) { dpr = Math.max(1, dpr - .35); frames = 60; slow = .016; fit(); } } }
   step(.001); R.compile(S, cam); last = performance.now(); requestAnimationFrame(frame);
   const exit = () => { away = true; jump(1.2); }, enter = () => { away = false; t = 0; letters.forEach((l, i) => { l.h = -4.5; l.v = 0; l.wait = .35 + l.row * .4 + (i % 9) * .07; l.m.visible = false; }); toys.forEach((o, i) => { o.pop = 0; o.wait = .6 + i * .12; }); C.p.set(-reach - 3, 0, 3); C.to.copy(HOME); C.moved = false; ball.p.y = 9; last = performance.now(); };
   window.shore = { exit, enter, R, step, flip, jump, C, toys }; // handy in the console
 }
 const canDo = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
-if (canDo() && !matchMedia('(prefers-reduced-motion:reduce)').matches) start().catch(e => { console.error('Staying on the flat page:', e); root.classList.remove('live'); });
+if (canDo() && !matchMedia('(prefers-reduced-motion:reduce)').matches) start().catch(e => { console.error('Staying on the flat page:', e); root.classList.remove('live', 'ready'); opened(false); }); else opened(false);

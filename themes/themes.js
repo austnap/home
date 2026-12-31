@@ -15,19 +15,29 @@ const pixels = at => { const s = Math.max(20, Math.round(Math.max(innerWidth, in
 const sea = (from, to) => play(from < to ? 850 : 1000, u => { // a wave rolls up the page, then slides back down
   X.clearRect(0, 0, W, H); const p = from + (to - from) * inOut(u), t = u * 7; [['#087a93', 0], ['#19a3ae', .07], ['#fffaf0', .135], ['#2fd0c8', .16]].forEach(([c, lag], i) => { const top = H * 1.12 - (H * 1.42) * (p * 1.17 - lag); X.fillStyle = c; X.beginPath(); X.moveTo(0, H + 5); for (let x = 0; x <= W + 24; x += 24) X.lineTo(x, top + Math.sin(x / W * 7 + t + i * .9) * H * .035 + Math.sin(x / W * 15 - t * 1.4 + i) * H * .014); X.lineTo(W + 24, H + 5); X.fill(); }); });
 
+const hold = until => new Promise(done => { // open water while the beach loads
+  const t0 = performance.now(); let end = 0, gone = false; until.then(() => end = performance.now()); const bands = ['#19a3ae', '#5fe0d8', '#19a3ae', '#5fe0d8', '#0b8a9a'];
+  const f = now => { if (gone) return; const t = (now - t0) / 1000, a = Math.min(1, t * 2.5) * (end ? Math.max(0, 1 - (now - end) / 220) : 1); X.globalAlpha = 1; X.fillStyle = '#2fd0c8'; X.fillRect(0, 0, W, H); X.globalAlpha = a;
+    bands.forEach((c, i) => { const y = H * (.17 + i * .165), h = H * (.045 + .012 * Math.sin(t * 1.3 + i)), top = x => y + Math.sin(x / W * 8 + t * (i % 2 ? 1.5 : -1.2) + i * 1.7) * H * .022; X.fillStyle = c; X.beginPath(); for (let x = -20; x <= W + 20; x += 20) X.lineTo(x, top(x)); for (let x = W + 20; x >= -20; x -= 20) X.lineTo(x, top(x) + h); X.fill(); });
+    const s = Math.min(54, W / 11); X.globalAlpha = a * clamp((t - .5) * 3, 0, 1); X.font = `${s}px "Bowlby One",Impact,sans-serif`; X.textAlign = 'center'; X.textBaseline = 'middle'; [...'Tide’s coming in'].reduce((x, c, i) => { const w = X.measureText(c).width, y = H / 2 + Math.sin(t * 4 - i * .5) * s * .13; X.fillStyle = '#3a0f3d'; X.fillText(c, x + w / 2 + s * .06, y + s * .08); X.fillStyle = '#fff8ea'; X.fillText(c, x + w / 2, y); return x + w; }, W / 2 - X.measureText('Tide’s coming in').width / 2); X.globalAlpha = 1;
+    if (end && now - end > 220) { gone = true; done(); } else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+
 /* Switching */
 let now = root.dataset.theme, busy = false, next = null, loading;
 function wear(name) {
-  now = name; root.dataset.theme = name; root.classList.remove('out', 'live', 'ready'); tabs.forEach(b => b.setAttribute('aria-pressed', b.value === name)); scrollTo(0, 0);
-  if (name === 'beach') { if (window.shore) { root.classList.add('live', 'ready'); shore.enter(); } else loading ||= import('../3d/world.js').catch(e => console.error('Staying on the flat page:', e)); }
+  now = name; root.dataset.theme = name; root.classList.remove('out', 'live', 'ready', 'wait'); tabs.forEach(b => b.setAttribute('aria-pressed', b.value === name)); scrollTo(0, 0);
+  if (name === 'beach') { if (window.shore) { root.classList.add('live', 'ready'); shore.enter(); } else if (!calm.matches) { root.classList.add('wait'); load().then(() => root.classList.remove('wait')); } }
   if (name === 'minimal') dot.reset(); if (name === 'retro') boot();
 }
+const load = () => loading ||= import('../3d/world.js').then(w => w.ready).catch(e => { console.error('Staying on the flat page:', e); return false; });
+const quit = () => new Promise(r => { const i = setInterval(() => { if (next) { clearInterval(i); r(); } }, 100); }); // someone picked another theme while waiting
+async function dive() { if (!window.shore || !root.classList.contains('live')) { await hold(Promise.race([load(), quit()])); if (next) return; } window.shore?.enter?.(); await sea(1, 0); }
 async function change(name, button) {
   if (busy) { next = [name, button]; return; } if (name === now) return; busy = true; const r = button.getBoundingClientRect(), at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   history.replaceState(null, '', name === 'minimal' ? location.pathname + location.search : '#' + name);
   if (calm.matches) wear(name); else {
     size(); fx.style.display = 'block'; root.classList.add('out'); if (now === 'beach') window.shore?.exit(); await wait(now === 'retro' ? 300 : 230);
-    if (name === 'beach') { await sea(0, 1); wear(name); await wait(120); await sea(1, 0); } else { await (name === 'minimal' ? flood : pixels)(at); wear(name); }
+    if (name === 'beach') { await sea(0, 1); wear(name); await dive(); } else { await (name === 'minimal' ? flood : pixels)(at); wear(name); }
     fx.style.display = 'none'; X.clearRect(0, 0, W, H);
   }
   busy = false; if (next) { const n = next; next = null; change(...n); }
@@ -70,3 +80,6 @@ function boot() { win.classList.remove('max'); win.style.cssText = ''; menu.hidd
 let cx = 60, dir = 1, rest = 0, air = 0, tick = 0; pet.onclick = () => air = 8; setInterval(() => { if (now !== 'retro' || calm.matches || document.hidden) return; tick++; if (rest > 0) rest--; else { cx += dir * 6; if (cx > innerWidth - 80 || cx < 4) dir *= -1; if (Math.random() < .012) rest = 14; if (Math.random() < .006) dir *= -1; } cx = clamp(cx, 0, innerWidth - 64); if (air) air--; pet.style.transform = `translate(${cx}px,${-Math.round(Math.sin(air / 8 * Math.PI) * 9) * 8 - (rest ? 0 : tick % 2 * 2)}px)`; }, 95);
 
 wear(now);
+if (now === 'beach' && !calm.matches) { busy = true; size(); fx.style.display = 'block'; dive().then(() => { fx.style.display = 'none'; X.clearRect(0, 0, W, H); busy = false; if (next) { const n = next; next = null; change(...n); } }); }
+else setTimeout(() => ['three.js', 'world.js', 'toys.js', 'crab.json', 'meeple.json', 'letters.json', 'RoomEnvironment.js', 'RoundedBoxGeometry.js'].forEach(f => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = here('../3d/' + f); document.head.append(l); }), 2500); // fetch the beach quietly so it opens fast
+tabs[0].addEventListener('pointerenter', () => { if (!calm.matches && now !== 'beach') load(); });
