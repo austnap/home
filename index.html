@@ -65,6 +65,7 @@ main{position:relative;background:linear-gradient(var(--wet) 0 46px,var(--sand) 
 .toy img{position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;transition:transform .35s cubic-bezier(.3,1.9,.5,1)}
 #beach li a:hover img,#beach li a:focus-visible img{transform:scale(1.07) rotate(-2deg)}
 #beach h2{font-size:clamp(18px,1.65vw,21px);line-height:1.12}
+#beach li b{display:block;margin-top:4px}
 #beach li p{margin:6px auto 0;max-width:15em;font-size:16px;line-height:1.35}
 body>footer{display:flex;justify-content:center;background:var(--sand);padding:8px 20px 24px}
 body>footer a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:4px}
@@ -87,11 +88,11 @@ body>footer a{display:inline-flex;align-items:center;min-height:44px;font-weight
   <button id="crab" aria-label="Make the crab jump"><img src="crab.webp" alt="" width="640" height="587"></button>
   <!-- To add an app: copy one <li>, change the link, picture, name and line. -->
   <ul>
-    <li><a data-c="#e8382b" href="https://games.austin-napierski.com/"><span class="toy"><img src="games.webp" alt=""></span><span><h2>The Shelf</h2><p>The board games we play and who won.</p></span></a></li>
-    <li><a data-c="#3a0d2b" href="https://shows.austin-napierski.com/"><span class="toy"><img src="shows.webp" alt=""></span><span><h2>Shows I've Seen</h2><p>My theater diary, with ratings and reviews.</p></span></a></li>
-    <li><a data-c="#8d86a3" href="https://rushmore.austin-napierski.com/"><span class="toy"><img class="wide" src="rushmore.webp" alt=""></span><span><h2>Mount Rushmore Games</h2><p>Draft your top four, then get ranked by friends.</p></span></a></li>
-    <li><a data-c="#0b6fd0" href="https://austnap.github.io/byu-playoff-path/docs/"><span class="toy"><img src="football.webp" alt=""></span><span><h2>BYU Playoff Path</h2><p>BYU's 2026 routes to the playoff.</p></span></a></li>
-    <li><a data-c="#22212b" href="https://workout.austin-napierski.com/"><span class="toy"><img src="workout.webp" alt=""></span><span><h2>Workout Tracker</h2><p>Log your sets and it picks your next weight.</p></span></a></li>
+    <li><a data-c="#e8382b" href="https://games.austin-napierski.com/"><span class="toy"><img src="games.webp" alt=""></span><span><h2>The Shelf</h2><p>Build a shelf of the board games you own, log every play and find out who really wins the most. <b>Sign in with Google and start your own shelf.</b></p></span></a></li>
+    <li><a data-c="#3a0d2b" href="https://shows.austin-napierski.com/"><span class="toy"><img src="shows.webp" alt=""></span><span><h2>Shows I've Seen</h2><p>Every play and musical I've seen, with ratings, reviews and a wall of posters. Use it to find your next show. <b>Just open it and browse. No sign-in.</b></p></span></a></li>
+    <li><a data-c="#8d86a3" href="https://rushmore.austin-napierski.com/"><span class="toy"><img class="wide" src="rushmore.webp" alt=""></span><span><h2>Mount Rushmore Games</h2><p>Pick any topic, draft your top four against friends and let the group decide whose mountain wins. <b>Sign in with Google, host a game and send friends the link.</b></p></span></a></li>
+    <li><a data-c="#0b6fd0" href="https://austnap.github.io/byu-playoff-path/docs/"><span class="toy"><img src="football.webp" alt=""></span><span><h2>BYU Playoff Path</h2><p>See BYU's 2026 playoff odds, pick who wins each game and watch the path change. <b>Just open it and start picking. No sign-in.</b></p></span></a></li>
+    <li><a data-c="#22212b" href="https://workout.austin-napierski.com/"><span class="toy"><img src="workout.webp" alt=""></span><span><h2>Workout Tracker</h2><p>Tells you what to lift today, logs every set and works out your next weight for you. <b>Sign in with Google and your log stays yours.</b></p></span></a></li>
   </ul>
 </main>
 <footer><a href="https://github.com/austnap">See the code on GitHub</a></footer>
@@ -141,35 +142,42 @@ body>footer a{display:inline-flex;align-items:center;min-height:44px;font-weight
 .live #beach li a,.live #beach li:nth-child(even) a{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--gap) 0 0;pointer-events:auto;color:var(--tag);will-change:transform;touch-action:manipulation}
 .live #beach .toy{display:none}.live #beach li a>span:last-child{position:relative;display:block}
 .live #beach h2{display:inline-block;padding:7px 13px 8px;border-radius:99px;background:var(--pill);font-size:clamp(14px,1.25vw,19px);line-height:1.1;text-wrap:balance;box-shadow:0 4px 0 #0000002e;transition:transform .3s cubic-bezier(.3,2,.5,1),background .3s,color .3s}
-.live #beach li p,.live #beach li:nth-child(even) p{position:absolute;left:50%;width:15em;margin:8px 0 0 -7.5em;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .3s;font-weight:700;font-size:15px;color:var(--say)}
+.live #beach li p{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .live #beach a.on h2{transform:scale(1.1) translateY(-2px);background:#ff4b45;color:#fff}
-.live #beach a.on p{opacity:1;transform:none}
 .live{--tag:#3a0f3d;--pill:#fff8ea;--say:#3a0f3d}
 .live.night{--say:#fff3da}
-.live #bar{display:flex;position:fixed;z-index:3;left:0;right:0;bottom:0;justify-content:space-between;align-items:center;gap:8px 18px;padding:12px max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));pointer-events:none;color:var(--say);font-weight:700;font-size:15px}
+.live #bar{display:flex;position:fixed;z-index:3;left:0;right:0;bottom:0;justify-content:flex-end;align-items:center;gap:8px 18px;padding:12px max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));pointer-events:none;color:var(--say);font-weight:700;font-size:15px}
 #bar p{margin:0}#bar span{display:flex;gap:10px 18px;align-items:center}
 #bar a,#bar button{pointer-events:auto;min-height:44px;display:inline-flex;align-items:center;font:inherit;color:inherit}
 #bar button{border:0;border-radius:99px;padding:0 18px;background:#3a0f3d;color:#fff8ea;cursor:pointer}
 .night #bar button{background:#ffe08a;color:#2b1c50}
+#say{display:none}
+.live #say{display:block;position:fixed;z-index:3;left:0;top:0;width:max-content;max-width:min(330px,calc(100vw - 24px));padding:13px 17px 14px;border-radius:20px;background:#fff8ea;color:#3a0f3d;font-weight:500;font-size:16px;line-height:1.35;box-shadow:0 5px 0 #0000002e;pointer-events:none;opacity:0;scale:.6;transform-origin:var(--tip,50%) calc(100% + 12px);transition:opacity .18s,scale .32s cubic-bezier(.3,1.9,.5,1)}
+.live #say.up{opacity:1;scale:1}
+#say::after{content:"";position:absolute;left:var(--tip,50%);bottom:-11px;margin-left:-11px;border:11px solid #0000;border-top-color:#fff8ea;border-bottom:0}
+#say.free::after{display:none}
+#say b{display:block;margin-top:5px}
 .live #iris{display:block;position:fixed;inset:0;z-index:4;background:var(--c,#3a0f3d);pointer-events:none;clip-path:circle(0 at 50% 50%)}
 .leaving #iris{clip-path:circle(120% at 50% 50%);transition:clip-path .5s .3s cubic-bezier(.7,0,.3,1)}
-@media(max-aspect-ratio:82/100){.live #bar{top:0;bottom:auto;padding-top:max(12px,env(safe-area-inset-top));justify-content:flex-end}#bar .how,#bar a{display:none}}
-@media(max-width:600px){.live #beach li p,.live #beach li:nth-child(even) p{display:none}.live #beach h2{font-size:13px;padding:6px 11px 7px}#bar{font-size:14px!important}}
+@media(max-aspect-ratio:82/100){.live #bar{top:0;bottom:auto;padding-top:max(12px,env(safe-area-inset-top));justify-content:flex-end}#bar a{display:none}}
+@media(max-width:600px){.live #beach h2{font-size:13px;padding:6px 11px 7px}#bar{font-size:14px!important}}
 </style>
 <canvas id="world" aria-hidden="true"></canvas>
+<div id="say" aria-hidden="true"></div>
 <div id="iris"></div>
-<div id="bar"><p><span class="how">Tap the sand and the crab runs there.</span></p><span><a href="https://github.com/austnap">GitHub</a><button id="flip" type="button">Make it night</button></span></div>
+<div id="bar"><span><a href="https://github.com/austnap">GitHub</a><button id="flip" type="button">Make it night</button></span></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <!-- Minimal theme -->
 <section id="minimal">
   <h1 class="big" aria-label="Austin Napierski">austin napierski</h1>
+  <p class="about">vibe coded auxiliaries of random things i am passionate about</p>
   <ul>
-    <li style="--i:0"><a href="https://games.austin-napierski.com/"><b>The Shelf</b><em>The board games we play and who won</em></a></li>
-    <li style="--i:1"><a href="https://shows.austin-napierski.com/"><b>Shows I've Seen</b><em>My theater diary, with ratings and reviews</em></a></li>
-    <li style="--i:2"><a href="https://rushmore.austin-napierski.com/"><b>Mount Rushmore Games</b><em>Draft your top four, then get ranked by friends</em></a></li>
-    <li style="--i:3"><a href="https://austnap.github.io/byu-playoff-path/docs/"><b>BYU Playoff Path</b><em>BYU's 2026 routes to the playoff</em></a></li>
-    <li style="--i:4"><a href="https://workout.austin-napierski.com/"><b>Workout Tracker</b><em>Log your sets and it picks your next weight</em></a></li>
+    <li style="--i:0"><a href="https://games.austin-napierski.com/"><b>The Shelf</b><em>Build a shelf of the board games you own, log every play and find out who really wins the most.<span>Sign in with Google and start your own shelf.</span></em></a></li>
+    <li style="--i:1"><a href="https://shows.austin-napierski.com/"><b>Shows I've Seen</b><em>Every play and musical I've seen, with ratings, reviews and a wall of posters. Use it to find your next show.<span>Just open it and browse. No sign-in.</span></em></a></li>
+    <li style="--i:2"><a href="https://rushmore.austin-napierski.com/"><b>Mount Rushmore Games</b><em>Pick any topic, draft your top four against friends and let the group decide whose mountain wins.<span>Sign in with Google, host a game and send friends the link.</span></em></a></li>
+    <li style="--i:3"><a href="https://austnap.github.io/byu-playoff-path/docs/"><b>BYU Playoff Path</b><em>See BYU's 2026 playoff odds, pick who wins each game and watch the path change.<span>Just open it and start picking. No sign-in.</span></em></a></li>
+    <li style="--i:4"><a href="https://workout.austin-napierski.com/"><b>Workout Tracker</b><em>Tells you what to lift today, logs every set and works out your next weight for you.<span>Sign in with Google and your log stays yours.</span></em></a></li>
   </ul>
   <p><a href="https://github.com/austnap">github</a></p>
 </section>
@@ -180,11 +188,11 @@ body>footer a{display:inline-flex;align-items:center;min-height:44px;font-weight
   <div class="win" id="main">
     <div class="bar"><span>Austin Napierski</span><button id="min" aria-label="Minimize"><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M1 5h4v1H1z"/></svg></button><button id="max" aria-label="Maximize"><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M0 0h7v7H0zM1 2v4h5V2z"/></svg></button><button id="close" aria-label="Close"><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M0 0h2v1h1v1h1V1h1V0h2v1H6v1H5v1H4v1h1v1h1v1h1v1H5V6H4V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z"/></svg></button></div>
     <ul>
-      <li><a href="https://games.austin-napierski.com/" data-say="The board games we play and who won."><img src="themes/games.png" alt=""><b>The Shelf</b></a></li>
-      <li><a href="https://shows.austin-napierski.com/" data-say="My theater diary, with ratings and reviews."><img src="themes/shows.png" alt=""><b>Shows I've Seen</b></a></li>
-      <li><a href="https://rushmore.austin-napierski.com/" data-say="Draft your top four, then get ranked by friends."><img src="themes/rushmore.png" alt=""><b>Mount Rushmore Games</b></a></li>
-      <li><a href="https://austnap.github.io/byu-playoff-path/docs/" data-say="BYU's 2026 routes to the playoff."><img src="themes/football.png" alt=""><b>BYU Playoff Path</b></a></li>
-      <li><a href="https://workout.austin-napierski.com/" data-say="Log your sets and it picks your next weight."><img src="themes/workout.png" alt=""><b>Workout Tracker</b></a></li>
+      <li><a href="https://games.austin-napierski.com/" ><img src="themes/games.png" alt=""><span><b>The Shelf</b><i>Build a shelf of the board games you own, log every play and find out who really wins the most. Sign in with Google and start your own shelf.</i></span></a></li>
+      <li><a href="https://shows.austin-napierski.com/" ><img src="themes/shows.png" alt=""><span><b>Shows I've Seen</b><i>Every play and musical I've seen, with ratings, reviews and a wall of posters. Use it to find your next show. Just open it and browse. No sign-in.</i></span></a></li>
+      <li><a href="https://rushmore.austin-napierski.com/" ><img src="themes/rushmore.png" alt=""><span><b>Mount Rushmore Games</b><i>Pick any topic, draft your top four against friends and let the group decide whose mountain wins. Sign in with Google, host a game and send friends the link.</i></span></a></li>
+      <li><a href="https://austnap.github.io/byu-playoff-path/docs/" ><img src="themes/football.png" alt=""><span><b>BYU Playoff Path</b><i>See BYU's 2026 playoff odds, pick who wins each game and watch the path change. Just open it and start picking. No sign-in.</i></span></a></li>
+      <li><a href="https://workout.austin-napierski.com/" ><img src="themes/workout.png" alt=""><span><b>Workout Tracker</b><i>Tells you what to lift today, logs every set and works out your next weight for you. Sign in with Google and your log stays yours.</i></span></a></li>
     </ul>
     <p id="status">5 things I made</p>
   </div>
