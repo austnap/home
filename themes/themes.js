@@ -29,7 +29,7 @@ function wear(name) {
   if (name === 'beach') { if (window.shore) { root.classList.add('live', 'ready'); shore.enter(); } else if (!calm.matches) { root.classList.add('wait'); load().then(ok => { root.classList.remove('wait'); root.classList.toggle('flat', !ok); if (ok && now === 'beach') root.classList.add('live', 'ready'); }); } else root.classList.add('flat'); }
   if (name === 'minimal') dot.reset(); if (name === 'retro') boot();
 }
-const load = () => loading ||= import('../3d/beach.js?v=340e7841').then(w => w.ready).catch(e => { console.error('Staying on the flat page:', e); return false; });
+const load = () => loading ||= import('../3d/beach.js?v=ea575ca9').then(w => w.ready).catch(e => { console.error('Staying on the flat page:', e); return false; });
 const quit = () => new Promise(r => { const i = setInterval(() => { if (next) { clearInterval(i); r(); } }, 100); }); // someone picked another theme while waiting
 async function dive() { if (!window.shore || !root.classList.contains('live')) { await hold(Promise.race([load(), quit()])); if (next) return; } window.shore?.enter?.(); await sea(1, 0); }
 async function change(name, button) {
