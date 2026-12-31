@@ -24,7 +24,7 @@ function wear(name) {
 }
 async function change(name, button) {
   if (busy) { next = [name, button]; return; } if (name === now) return; busy = true; const r = button.getBoundingClientRect(), at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  try { localStorage.setItem('theme', name); } catch {} history.replaceState(null, '', name === 'beach' ? location.pathname + location.search : '#' + name);
+  history.replaceState(null, '', name === 'minimal' ? location.pathname + location.search : '#' + name);
   if (calm.matches) wear(name); else {
     size(); fx.style.display = 'block'; root.classList.add('out'); if (now === 'beach') window.shore?.exit(); await wait(now === 'retro' ? 300 : 230);
     if (name === 'beach') { await sea(0, 1); wear(name); await wait(120); await sea(1, 0); } else { await (name === 'minimal' ? flood : pixels)(at); wear(name); }
@@ -33,7 +33,7 @@ async function change(name, button) {
   busy = false; if (next) { const n = next; next = null; change(...n); }
 }
 tabs.forEach(b => b.onclick = () => change(b.value, b));
-addEventListener('hashchange', () => { const n = location.hash.slice(1) || 'beach', i = NAMES.indexOf(n); if (i >= 0) change(n, tabs[i]); });
+addEventListener('hashchange', () => { const n = location.hash.slice(1) || 'minimal', i = NAMES.indexOf(n); if (i >= 0) change(n, tabs[i]); });
 
 /* Minimal: the pointer. White on "difference" reads as black over white, and white over black letters. */
 $('.big').innerHTML = 'austin napierski'.split(' ').map((w, k) => `<span>${[...w].map((c, i) => `<i style="--i:${i + k * 6}">${c}</i>`).join('')}</span>`).join(' ');

@@ -11,6 +11,6 @@ GitHub Pages serves the `main` branch, so every push goes live.
 | `3d/world.js` | The beach: sea, sky, crab, camera and controls |
 | `3d/toys.js` | The 3D toys and props |
 
-Open a theme directly with `#minimal` or `#retro`.
+The page starts on Minimal. Open another theme directly with `#beach` or `#retro`.
 
 To add an app, add its link to each of the three lists in `index.html` (and the retro Start menu), a toy in `3d/toys.js` and a 40 by 40 icon in `themes/`.

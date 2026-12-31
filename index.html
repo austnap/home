@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700&family=Jersey+10&display=swap">
 <link rel="stylesheet" href="themes/themes.css">
-<script>{let t=location.hash.slice(1);try{t=t||localStorage.getItem("theme")}catch{}document.documentElement.dataset.theme=["minimal","retro"].includes(t)?t:"beach"}</script>
+<script>{const t=location.hash.slice(1);document.documentElement.dataset.theme=["beach","retro"].includes(t)?t:"minimal"}</script>
 <style>
 :root{color-scheme:light dark;--sky:light-dark(#ff94a4,#241a52);--sun:light-dark(#ffe27a,#fff1c9);--far:light-dark(#0b7f90,#0e4a6b);--near:light-dark(#19a3ae,#15648a);--foam:light-dark(#fff6e6,#b9d9e6);--wet:light-dark(#e9b258,#4a3158);--sand:light-dark(#ffd07a,#5d3f68);--ink:light-dark(#3a0f3d,#fff0d2);--shade:light-dark(#b9762f59,#1c0f2e80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
