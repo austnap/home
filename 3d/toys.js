@@ -1,6 +1,6 @@
 // The toys and beach props. Parts that never move on their own are merged into one mesh with painted-on colors, to keep the page fast.
-import * as T from './three.js';
-import { RoundedBoxGeometry as RB } from './RoundedBoxGeometry.js';
+import * as T from 'three';
+import { RoundedBoxGeometry as RB } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 export const toyMat = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, clearcoat: .55, clearcoatRoughness: .25, side: T.DoubleSide });
 export const mattMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
@@ -61,7 +61,7 @@ export function shows() {
 
 export function rushmore() {
   const c = '#aba5bd', d = '#8d86a3', k = kit();
-  const rock = (r, x, y, z, a, b, e) => { const g = new T.SphereGeometry(r, 40, 28), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getY(i), w = p.getZ(i), n = 1 + .07 * Math.sin(u * 7 + x * 3) * Math.cos(v * 6) + .05 * Math.sin(w * 9 + v * 4); p.setXYZ(i, u * n, v * n, w * n); } g.computeVertexNormals(); k.add(g, d, x, y, z, 0, 0, 0, [a, b, e]); };
+  const rock = (r, x, y, z, a, b, e) => { const g = new T.SphereGeometry(r, 32, 22), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getY(i), w = p.getZ(i), n = 1 + .07 * Math.sin(u * 7 + x * 3) * Math.cos(v * 6) + .05 * Math.sin(w * 9 + v * 4); p.setXYZ(i, u * n, v * n, w * n); } g.computeVertexNormals(); k.add(g, d, x, y, z, 0, 0, 0, [a, b, e]); };
   rock(1, 0, .55, -.35, 1.45, .95, .7); rock(.6, -1, .3, .15, .9, .75, .9); rock(.6, 1, .28, .15, .9, .7, .9); rock(.6, 0, .2, .35, 1.4, .55, .8); rock(.55, -.45, 1.35, -.5, 1.1, .7, .8); rock(.5, .6, 1.25, -.5, 1.1, .65, .8);
   const g = group(k.mesh(mattMat)), heads = [];
   [[-.93, 1.0, .22], [-.32, 1.24, .3], [.3, 1.1, .34], [.92, .98, .24]].forEach(([x, y, z], t) => {
@@ -114,9 +114,9 @@ export function castle() {
   tower(-1, .75, 1.2, .38); tower(1, .75, 1.2, .38); tower(-1, -.7, 1.3, .38); tower(1, -.7, 1.3, .38); tower(0, 0, 2.2, .42); k.add(box(.42, .5, .1, .1), '#8a5528', 0, .28, .8).add(pill(.025, .8), '#fff3dc', 0, 2.65, 0);
   const f = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([0, .22, 0, 0, -.22, 0, .7, 0, 0], 3)); f.computeVertexNormals(); const flag = kit().add(f, '#ff4d5e').mesh(); flag.position.set(.02, 2.85, 0); const g = group(k.mesh(mattMat), flag); g.userData.flag = flag; return g;
 }
-export function beachBall(r = .75) { const k = kit(), c = ['#ff4d5e', '#fff6e6', '#ffb81f', '#fff6e6', '#14a3b3', '#fff6e6']; c.forEach((q, i) => k.add(new T.SphereGeometry(r, 10, 24, i * Math.PI / 3, Math.PI / 3 + .01), q)); return k.add(puck(.17, .05, .02), '#fff6e6', 0, r - .005, 0).mesh(); }
+export function beachBall(r = .75) { const k = kit(), c = ['#ff4d5e', '#fff6e6', '#ffb81f', '#fff6e6', '#14a3b3', '#fff6e6']; c.forEach((q, i) => k.add(new T.SphereGeometry(r, 8, 20, i * Math.PI / 3, Math.PI / 3 + .01), q)); return k.add(puck(.17, .05, .02), '#fff6e6', 0, r - .005, 0).mesh(); }
 export function boat() { const k = kit().add(new T.SphereGeometry(1.5, 24, 12, 0, 6.284, Math.PI / 2, Math.PI / 2), '#f4412f', 0, .55, 0, 0, 0, 0, [1.35, .62, .55]).add(rod(.82, .82, .1), '#fff3dc', 0, .55, 0, 0, 0, 0, [2.45, 1, 1]).add(pill(.06, 4), '#8a5528', 0, 2.6, 0); const sail = (a, b, h) => { const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(a, 0); s.quadraticCurveTo(a * .75 + b, h * .5, 0, h); return new T.ExtrudeGeometry(s, { depth: .06, bevelEnabled: false }); }; return k.add(sail(1.7, .3, 3.5), '#fff8ea', .12, 1, 0).add(sail(-1.2, -.2, 2.8), '#ffb81f', -.12, 1, 0).mesh(); }
 export function island(seed) { const k = kit(), r = i => Math.abs(Math.sin(seed * 9.7 + i * 5.3)); for (let i = 0; i < 6; i++) k.add(ball(3 + r(i) * 3, 20), ['#1c9a6c', '#27b07a', '#168a66'][i % 3], (i - 2.5) * 3.4, -.8, r(i + 9) * 2, 0, 0, 0, [1, .55 + r(i + 4) * .75, .7]); return k.mesh(mattMat, false); }
-export function cloud(seed) { const k = kit(), r = i => Math.abs(Math.sin(seed * 3.7 + i * 7.1)); for (let i = 0; i < 7; i++) { const x = (i - 3) * 1.25; k.add(ball(1.15 + r(i) * .8, 22), '#ffffff', x, (1 - Math.abs(x) / 5) * r(i + 5) * 1.5, r(i + 2) - .5, 0, 0, 0, [1.15, .85, .9]); } return k; }
+export function cloud(seed) { const k = kit(), r = i => Math.abs(Math.sin(seed * 3.7 + i * 7.1)); for (let i = 0; i < 7; i++) { const x = (i - 3) * 1.25; k.add(ball(1.15 + r(i) * .8, 16), '#ffffff', x, (1 - Math.abs(x) / 5) * r(i + 5) * 1.5, r(i + 2) - .5, 0, 0, 0, [1.15, .85, .9]); } return k; }
 export function shells() { const k = kit(), put = (x, z, r, c) => k.add(star(.13, .34, .02), c, x, .06, z, -Math.PI / 2, 0, r); put(-5.4, 7.4, .4, '#ff6b4a'); put(6.6, 6.8, 1.2, '#ff8f3f'); put(1.8, 8.1, 2.2, '#e8558a'); put(8.8, 3.6, .9, '#ff6b4a'); return k; }
 export function gull() { const w = s => { const g = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([0, 0, .2, 0, 0, -.2, s, .1, -.12], 3)); g.setIndex([0, 1, 2]); g.computeVertexNormals(); return new T.Mesh(g, new T.MeshBasicMaterial({ color: '#fff', side: T.DoubleSide })); }; const g = group(w(1), w(-1)); g.userData.flap = a => { g.children[0].rotation.z = a; g.children[1].rotation.z = -a; }; return g; }

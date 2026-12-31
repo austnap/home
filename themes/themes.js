@@ -26,17 +26,17 @@ const hold = until => new Promise(done => { // open water while the beach loads
 let now = root.dataset.theme, busy = false, next = null, loading;
 function wear(name) {
   now = name; root.dataset.theme = name; root.classList.remove('out', 'live', 'ready', 'wait'); tabs.forEach(b => b.setAttribute('aria-pressed', b.value === name)); scrollTo(0, 0);
-  if (name === 'beach') { if (window.shore) { root.classList.add('live', 'ready'); shore.enter(); } else if (!calm.matches) { root.classList.add('wait'); load().then(() => root.classList.remove('wait')); } }
+  if (name === 'beach') { if (window.shore) { root.classList.add('live', 'ready'); shore.enter(); } else if (!calm.matches) { root.classList.add('wait'); load().then(ok => { root.classList.remove('wait'); root.classList.toggle('flat', !ok); if (ok && now === 'beach') root.classList.add('live', 'ready'); }); } else root.classList.add('flat'); }
   if (name === 'minimal') dot.reset(); if (name === 'retro') boot();
 }
-const load = () => loading ||= import('../3d/world.js').then(w => w.ready).catch(e => { console.error('Staying on the flat page:', e); return false; });
+const load = () => loading ||= import('../3d/beach.js?v=340e7841').then(w => w.ready).catch(e => { console.error('Staying on the flat page:', e); return false; });
 const quit = () => new Promise(r => { const i = setInterval(() => { if (next) { clearInterval(i); r(); } }, 100); }); // someone picked another theme while waiting
 async function dive() { if (!window.shore || !root.classList.contains('live')) { await hold(Promise.race([load(), quit()])); if (next) return; } window.shore?.enter?.(); await sea(1, 0); }
 async function change(name, button) {
   if (busy) { next = [name, button]; return; } if (name === now) return; busy = true; const r = button.getBoundingClientRect(), at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   history.replaceState(null, '', name === 'minimal' ? location.pathname + location.search : '#' + name);
   if (calm.matches) wear(name); else {
-    size(); fx.style.display = 'block'; root.classList.add('out'); if (now === 'beach') window.shore?.exit(); await wait(now === 'retro' ? 300 : 230);
+    size(); fx.style.display = 'block'; root.classList.add('out'); if (now === 'beach') root.classList.contains('live') && window.shore?.exit(); await wait(now === 'retro' ? 300 : 230);
     if (name === 'beach') { await sea(0, 1); wear(name); await dive(); } else { await (name === 'minimal' ? flood : pixels)(at); wear(name); }
     fx.style.display = 'none'; X.clearRect(0, 0, W, H);
   }
@@ -81,5 +81,7 @@ let cx = 60, dir = 1, rest = 0, air = 0, tick = 0; pet.onclick = () => air = 8; 
 
 wear(now);
 if (now === 'beach' && !calm.matches) { busy = true; size(); fx.style.display = 'block'; dive().then(() => { fx.style.display = 'none'; X.clearRect(0, 0, W, H); busy = false; if (next) { const n = next; next = null; change(...n); } }); }
-else setTimeout(() => ['three.js', 'world.js', 'toys.js', 'crab.json', 'meeple.json', 'letters.json', 'RoomEnvironment.js', 'RoundedBoxGeometry.js'].forEach(f => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = here('../3d/' + f); document.head.append(l); }), 2500); // fetch the beach quietly so it opens fast
-tabs[0].addEventListener('pointerenter', () => { if (!calm.matches && now !== 'beach') load(); });
+// Get the beach ready quietly once the page has settled, so switching to it is instant. On phones and slow connections, only when someone reaches for the switcher.
+else if (!calm.matches) { const net = navigator.connection, roomy = matchMedia('(hover:hover)').matches && !net?.saveData && !/2g|3g/.test(net?.effectiveType || ''); if (roomy) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => load()), 1600); }
+$('#themes').addEventListener('pointerover', () => { if (!calm.matches && now !== 'beach') load(); });
+document.fonts?.load('20px "Jersey 10"'); document.fonts?.load('20px "Bowlby One"');

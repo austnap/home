@@ -1,23 +1,26 @@
 // The 3D beach. index.html works on its own as a flat page; this turns it into a place you can play with.
-import * as T from './three.js';
-import { RoomEnvironment } from './RoomEnvironment.js';
+import * as T from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as Toys from './toys.js';
+import glyphs from './letters.json';
 
 const root = document.documentElement, $ = s => document.querySelector(s), links = [...document.querySelectorAll('#beach li a')], canvas = $('#world');
 const clamp = T.MathUtils.clamp, lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x, y, z) => new T.Vector3(x, y, z), near = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const file = (n, how = 'json') => fetch(new URL(n, import.meta.url)).then(r => { if (!r.ok) throw Error(n); return r[how](); });
 
-async function model(name) { // a baked shape: positions, paint coordinates, triangles
-  const s = atob((await file(name + '.json')).b), a = Uint8Array.from(s, c => c.charCodeAt(0)).buffer, [n, m] = new Uint32Array(a, 0, 2), g = new T.BufferGeometry();
-  const p = new Int16Array(a, 8, n * 3), u = new Uint16Array(a, 8 + n * 6, n * 2); let o = 8 + n * 10; o += (4 - o % 4) % 4;
-  g.setAttribute('position', new T.BufferAttribute(Float32Array.from(p, v => v / 8000), 3)); g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(u, v => v / 65535), 2)); g.setIndex(new T.BufferAttribute(new Uint16Array(a, o, m).slice(), 1)); g.computeVertexNormals(); return g;
+async function model(name) { // a baked shape. Files hold the step from each number to the next, which downloads about ten times smaller.
+  const d = await file(name + '-shape.json'), run = (a, size, Out, by) => { const n = a.length / size, o = new Out(a.length); for (let c = 0; c < size; c++) for (let i = 0, v = 0; i < n; i++) o[i * size + c] = (v += a[c * n + i]) * by; return new T.BufferAttribute(o, size); };
+  const g = new T.BufferGeometry(); g.setAttribute('position', run(d.p, 3, Float32Array, 1 / 2000)); if (d.u.length) g.setAttribute('uv', run(d.u, 2, Float32Array, 1 / 2048)); const t = run(d.i, 3, Uint16Array, 1); t.itemSize = 1; t.count = t.array.length; g.setIndex(t); g.computeVertexNormals(); return g;
 }
 
-let opened; export const ready = new Promise(r => opened = r); // true once the beach is on screen, false if this browser stays on the flat page
+let opened; export const ready = new Promise(r => opened = r); // true once the beach can be shown, false if this browser needs the flat page
 async function start() {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.toneMapping = T.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-  const [glyphs, crabGeo, meepleGeo, skin] = await Promise.all([file('letters.json'), model('crab'), model('meeple'), new T.TextureLoader().loadAsync(new URL('crab-skin.webp', import.meta.url).href), document.fonts?.ready]);
+  const [crabGeo, meepleGeo, skin] = await Promise.all([model('crab'), model('meeple'), new T.TextureLoader().loadAsync(new URL('crab-skin.webp', import.meta.url).href)]);
+  // Hand the page back between heavy steps, so whatever is on screen keeps moving smoothly
+  let mark = performance.now(); const breathe = async () => { if (performance.now() - mark > 7) { await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); mark = performance.now(); } };
+  await breathe();
   const S = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, .3, 500); S.environment = new T.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture;
 
   /* Day and night. Everything that changes reads the same few colors. */
@@ -44,6 +47,8 @@ async function start() {
     }` })); sky.renderOrder = -1; sky.frustumCulled = false; S.add(sky);
   S.fog = new T.Fog('#fff', 60, 260); S.fog.color = U.low.value;
 
+  await breathe();
+
   /* Sea */
   const sea = new T.PlaneGeometry(520, 262, 200, 200); sea.rotateX(-Math.PI / 2); { const p = sea.attributes.position; for (let i = 0; i < p.count; i++) { const u = (131 - p.getZ(i)) / 262, x = p.getX(i) / 260; p.setZ(i, 1.4 - 262 * u ** 2.6); p.setX(i, 260 * Math.sign(x) * Math.abs(x) ** 1.7); } }
   const water = new T.Mesh(sea, new T.ShaderMaterial({ transparent: true, uniforms: all('t n deep shore foam low sun crab'), vertexShader: `uniform float t;varying vec3 w;varying float hgt;${noise}
@@ -62,6 +67,8 @@ async function start() {
       #include <colorspace_fragment>
     }` })); water.frustumCulled = false; S.add(water);
 
+  await breathe();
+
   /* Sand */
   const ground = (x, z) => { const inland = smooth(-.4, 4, z) * .16, bed = -Math.pow(clamp(-z - 3.4, 0, 9), 1.2) * .18, side = smooth(10, 24, Math.abs(x)) * 1.7 * smooth(-3, 4, z); return inland + bed + side + (Math.sin(x * .5 + z * .3) * .05 + Math.sin(x * .21 - z * .52) * .07) * smooth(0, 4, z); };
   const sandGeo = new T.PlaneGeometry(130, 46, 150, 90); sandGeo.rotateX(-Math.PI / 2); sandGeo.translate(0, 0, 14); { const p = sandGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i))); sandGeo.computeVertexNormals(); }
@@ -77,6 +84,8 @@ async function start() {
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.normalBias = .04; key.shadow.bias = -.0004;
   const lampA = new T.PointLight('#ffb35c', 0, 26, 1.5), lampB = lampA.clone(); S.add(lampA, lampB);
 
+  await breathe();
+
   /* The name */
   const front = new T.MeshPhysicalMaterial({ roughness: .3, clearcoat: .8, clearcoatRoughness: .2 }), sides = new T.MeshPhysicalMaterial({ roughness: .35, clearcoat: .6 }), name = new T.Group(), letters = []; S.add(name);
   const shapeOf = c => { const p = new T.ShapePath(); for (const [k, ...a] of glyphs[c].p) k === 'M' ? p.moveTo(...a) : k === 'L' ? p.lineTo(...a) : k === 'Q' ? p.quadraticCurveTo(...a) : k === 'C' ? p.bezierCurveTo(...a) : 0; return p.toShapes(false).length ? p.toShapes(!T.ShapeUtils.isClockWise(p.subPaths[0].getPoints())) : []; };
@@ -85,7 +94,10 @@ async function start() {
     const w = glyphs[c].w, g = geos[c] ||= new T.ExtrudeGeometry(shapeOf(c), { depth: .3, bevelThickness: .035, bevelSize: .016, bevelSegments: 5, curveSegments: 8 }).translate(-w / 2, .016, -.15), m = new T.Mesh(g, [front, sides]); m.position.set(x + w / 2, row * .79, 0); x += w; name.add(m); letters.push({ m, x: m.position.x, y: m.position.y, h: -4.5, v: 0, q: 0, qv: 0, r: 0, wait: .55 + (row ? .5 : 0) + i * .07, row }); }); });
 
   /* Toys, in the same order as the links */
-  const toys = [Toys.games(meepleGeo), Toys.shows(), Toys.rushmore(), Toys.football(), Toys.workout()].map((o, i) => { S.add(o.g); return { ...o, a: links[i], on: 0, pop: 0, wait: .9 + i * .13, size: [2.35, 2.75, 2.1, 2.75, 1.75][i] }; });
+  const made = []; for (const make of [() => Toys.games(meepleGeo), Toys.shows, Toys.rushmore, Toys.football, Toys.workout]) { made.push(make()); await breathe(); }
+  const toys = made.map((o, i) => { S.add(o.g); return { ...o, a: links[i], on: 0, pop: 0, wait: .9 + i * .13, size: [2.35, 2.75, 2.1, 2.75, 1.75][i] }; });
+
+  await breathe();
 
   /* Props */
   const wide = new T.Group(); S.add(wide); const place = (o, x, z, ry = 0, s = 1, to = S) => { o.position.set(x, ground(x, z) - .05, z); o.rotation.y = ry; o.scale.setScalar(s); to.add(o); return o; };
@@ -94,6 +106,8 @@ async function start() {
   const puffMat = new T.MeshStandardMaterial({ roughness: 1, emissive: '#ff9fb0', emissiveIntensity: .35 }), clouds = [[-44, 15, -110, 1.7], [40, 21, -120, 2], [6, 32, -125, 1.6], [-76, 29, -130, 2.4], [74, 13, -118, 1.6], [-20, 47, -125, 2.2], [26, 58, -130, 1.8]].map(([x, y, z, s], i) => { const o = Toys.cloud(i + 1).mesh(puffMat, false); o.position.set(x, y, z); o.scale.setScalar(s); S.add(o); return o; });
   const gulls = [0, 1, 2].map(i => { const g = Toys.gull(); g.scale.setScalar(1.1); S.add(g); return g; });
   const ball = { m: Toys.beachBall(.72), p: V(0, 5, 0), v: V(0, 0, 0), r: .72 }; S.add(ball.m);
+
+  await breathe();
 
   /* String lights */
   const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
@@ -137,7 +151,7 @@ async function start() {
   ball.p.set(innerWidth / innerHeight < .82 ? 1.6 : 3.2, 7, innerWidth / innerHeight < .82 ? 4.5 : 1.1); fit(); addEventListener('resize', fit);
 
   /* Pointer, touch and keys */
-  const ray = new T.Raycaster(), P2 = new T.Vector2(9, 9), pointer = { x: 0, y: 0 }, tmp = V(0, 0, 0), floor = new T.Plane(V(0, 1, 0), -.12); const bubble = $('#say'); let said = '', touch = matchMedia('(hover:none)').matches, hoverLetter = null, picked = -1, leaving = null;
+  const ray = new T.Raycaster(), P2 = new T.Vector2(9, 9), pointer = { x: 0, y: 0 }, tmp = V(0, 0, 0), floor = new T.Plane(V(0, 1, 0), -.12); const bubble = $('#say'); let said = '', talk = { w: 0, h: 0, dirty: true }, touch = matchMedia('(hover:none)').matches, hoverLetter = null, picked = -1, leaving = null;
   const aim = e => { P2.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); ray.setFromCamera(P2, cam); };
   const hop = (l, f = 1) => { l.v += 2.3 * f; l.qv += 4; l.r = 1; };
   const inSun = () => ray.ray.direction.angleTo(U[night ? 'moonDir' : 'sunDir'].value) < (night ? .08 : .16);
@@ -153,7 +167,7 @@ async function start() {
   const button = $('#flip'), say = () => { button.textContent = night ? 'Make it day' : 'Make it night'; root.classList.toggle('night', !!night); }, flip = () => { night = night ? 0 : 1; say(); letters.forEach((l, i) => setTimeout(() => hop(l, .7), i * 45)); }; button.onclick = flip; say();
 
   /* Every frame */
-  const M = new T.Matrix4(), Q = new T.Quaternion(), O = V(0, 0, 0), one = V(1, 1, 1), camAt = V(0, 0, 0), eye = V(0, 0, 0), axis = V(0, 0, 0); let away = false, t = 0, last = 0, slow = 0, frames = 0, par = { x: 0, y: 0 }, shown = false;
+  const M = new T.Matrix4(), Q = new T.Quaternion(), O = V(0, 0, 0), one = V(1, 1, 1), camAt = V(0, 0, 0), eye = V(0, 0, 0), axis = V(0, 0, 0); let away = false, t = 0, last = 0, slow = 0, frames = 0, par = { x: 0, y: 0 };
   function step(dt) {
     t += dt; U.t.value = t; const n = U.n.value = near(U.n.value, night, 1.9, dt), day = 1 - n;
     for (const k in two) U[k].value.lerpColors(two[k][0], two[k][1], n);
@@ -199,19 +213,21 @@ async function start() {
     if (leaving) { leaving.t += dt; const o = toys[leaving.i], e = smooth(0, .8, leaving.t); eye.lerp(axis.set(o.x, o.y + 2, o.z + 4.6), e * .92); camAt.lerp(axis.set(o.x, o.y + 1.1, o.z), e); } cam.position.copy(eye); cam.lookAt(camAt); cam.updateMatrixWorld(); sky.position.copy(eye);
 
     // The crab talks: about the toy beside it, or how to play
-    { const hi = C.near < 0 && !C.moved && t > 3.6, key = C.near >= 0 ? C.near : hi ? 'hi' : ''; if (key !== said) { said = key; bubble.classList.toggle('up', key !== '' && !leaving && !away); if (key === 'hi') bubble.textContent = 'Tap the sand and I’ll run there.'; else if (key !== '') { bubble.innerHTML = links[key].querySelector('p').innerHTML; if (touch) bubble.querySelector('b').textContent += ' Tap the toy to open it.'; } }
-      if (away || leaving) bubble.classList.remove('up'); O.set(C.p.x, C.p.y + C.y + 2.05 * crab.scale.y, C.p.z).project(cam); const x = (O.x + 1) / 2 * W, y = (1 - O.y) / 2 * H, bw = bubble.offsetWidth, l = clamp(x - bw / 2, 12, W - bw - 12); bubble.style.transform = `translate(${l.toFixed(1)}px,${Math.max(66, Math.min(y - 14, tall && C.near >= 0 ? H * .605 : H) - bubble.offsetHeight).toFixed(1)}px)`; bubble.classList.toggle('free', tall && C.near >= 0); bubble.style.setProperty('--tip', clamp(x - l, 26, bw - 26).toFixed(1) + 'px'); }
+    { const hi = C.near < 0 && !C.moved && t > 3.6, key = C.near >= 0 ? C.near : hi ? 'hi' : ''; if (key !== said) { said = key; talk.dirty = true; bubble.classList.toggle('up', key !== '' && !leaving && !away); if (key === 'hi') bubble.textContent = 'Tap the sand and I’ll run there.'; else if (key !== '') { bubble.innerHTML = links[key].querySelector('p').innerHTML; if (touch) bubble.querySelector('b').textContent += ' Tap the toy to open it.'; } }
+      if (away || leaving) bubble.classList.remove('up'); if (talk.dirty || talk.W !== W) { talk = { w: bubble.offsetWidth, h: bubble.offsetHeight, W }; } O.set(C.p.x, C.p.y + C.y + 2.05 * crab.scale.y, C.p.z).project(cam); const x = (O.x + 1) / 2 * W, y = (1 - O.y) / 2 * H, bw = talk.w, l = clamp(x - bw / 2, 12, W - bw - 12); bubble.style.transform = `translate3d(${l.toFixed(1)}px,${Math.max(66, Math.min(y - 14, tall ? H * .605 : H) - talk.h).toFixed(1)}px,0)`; bubble.classList.toggle('free', tall); bubble.style.setProperty('--tip', clamp(x - l, 26, bw - 26).toFixed(1) + 'px'); }
 
     // Keep each link on top of its toy
-    const px = (x, y, z) => { O.set(x, y, z).project(cam); return [(O.x + 1) / 2 * W, (1 - O.y) / 2 * H]; }; for (const o of toys) { const top = px(o.x, o.y + o.size * o.s, o.z), foot = px(o.x, o.y, o.z + 1.0 * o.s), r = px(o.x + 1.45 * o.s, o.y, o.z), w = tall ? 118 : Math.max(120, (r[0] - top[0]) * 1.95); o.a.style.cssText = `width:${w.toFixed(1)}px;transform:translate(${(foot[0] - w / 2).toFixed(1)}px,${top[1].toFixed(1)}px);--gap:${(foot[1] - top[1]).toFixed(1)}px`; o.a.style.opacity = clamp(o.pop * 3 - 1, 0, 1); o.a.style.zIndex = o.on > .3 ? 2 : 1; }
+    const px = (x, y, z) => { O.set(x, y, z).project(cam); return [(O.x + 1) / 2 * W, (1 - O.y) / 2 * H]; }; for (const o of toys) { const top = px(o.x, o.y + o.size * o.s, o.z), foot = px(o.x, o.y, o.z + 1.0 * o.s), r = px(o.x + 1.45 * o.s, o.y, o.z), w = tall ? 118 : Math.max(120, (r[0] - top[0]) * 1.95); const gap = Math.round(foot[1] - top[1]), wr = Math.round(w), op = clamp(o.pop * 3 - 1, 0, 1).toFixed(2), zi = o.on > .3 ? 2 : 1, st = o.a.style, was = o.was ||= {}; if (was.w !== wr) st.width = (was.w = wr) + 'px'; if (was.g !== gap) st.setProperty('--gap', (was.g = gap) + 'px'); if (was.o !== op) st.opacity = was.o = op; if (was.z !== zi) st.zIndex = was.z = zi; st.transform = `translate3d(${(foot[0] - w / 2).toFixed(2)}px,${top[1].toFixed(2)}px,0)`; }
   }
   function frame(now) {
     requestAnimationFrame(frame); if (root.dataset.theme !== 'beach') { last = now; return; } const raw = (now - last) / 1000; last = now; if (raw > .5) return; let dt = Math.min(raw, .1); while (dt > 0) { step(Math.min(dt, .034)); dt -= .034; } R.render(S, cam);
-    if (!shown) { shown = true; root.classList.add('live', 'ready'); opened(true); }
+    
     if (++frames > 60) { slow = lerp(slow, raw, .04); if (slow > .026 && dpr > 1 && frames > 150) { dpr = Math.max(1, dpr - .35); frames = 60; slow = .016; fit(); } } }
-  step(.001); R.compile(S, cam); last = performance.now(); requestAnimationFrame(frame);
+  await breathe(); step(.001); await R.compileAsync(S, cam).catch(() => R.compile(S, cam)); // the graphics card gets ready in the background
+  R.render(S, cam); last = performance.now(); requestAnimationFrame(frame);
   const exit = () => { away = true; jump(1.2); }, enter = () => { away = false; t = 0; letters.forEach((l, i) => { l.h = -4.5; l.v = 0; l.wait = .35 + l.row * .4 + (i % 9) * .07; l.m.visible = false; }); toys.forEach((o, i) => { o.pop = 0; o.wait = .6 + i * .12; }); C.p.set(-reach - 3, 0, 3); C.to.copy(HOME); C.moved = false; ball.p.y = 9; last = performance.now(); };
   window.shore = { exit, enter, R, step, flip, jump, C, toys }; // handy in the console
+  opened(true);
 }
 const canDo = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 if (canDo() && !matchMedia('(prefers-reduced-motion:reduce)').matches) start().catch(e => { console.error('Staying on the flat page:', e); root.classList.remove('live', 'ready'); opened(false); }); else opened(false);
